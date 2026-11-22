@@ -506,6 +506,11 @@ def check_fumbles(r: Report, game: dict) -> None:
         if "fumble" not in tags:
             r.ok(fum is None, f"{gid} play {p['id']}: a fumble record on a play with no fumble")
             continue
+        if fum is not None and fum.get("untold"):
+            # More fumbles than nflverse records: lost, and nothing else said.
+            r.ok(fum["lost"] and "lost" in tags and "by" not in fum and "rec" not in fum,
+                 f"{gid} play {p['id']}: an untold fumble that names someone, or was not lost")
+            continue
         if not r.ok(fum is not None and bool(fum.get("by", {}).get("n")),
                     f"{gid} play {p['id']}: a fumble with nobody named as having lost it"):
             continue

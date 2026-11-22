@@ -647,6 +647,14 @@ def build_play(r: dict, home: str, away: str, notes: list[str],
             fum["forced"] = ff
         if "MUFFS" in play["desc"].upper():
             fum["muff"] = True
+        # nflverse has room for two fumbles a play. A last-play lateral chain
+        # can hold more (SF at DAL, week 10: three, the third the one the 49ers
+        # fell on), and then the columns end on a recovery by the side that
+        # went on to lose it. Who lost it and who got it are simply not
+        # recorded: the record says the ball was lost and no more, rather than
+        # naming two Cowboys for it.
+        if fum["lost"] and fum.get("rec_team") and fum["rec_team"] == fum["team"]:
+            fum = {"team": fum["team"], "lost": True, "untold": True}
         play["fum"] = fum
 
     # The flag: who it was on, what for, and how far it cost. All four fields
@@ -722,8 +730,15 @@ def build_drives(rows: list[dict], plays: list[dict], home: str) -> list[dict]:
             and s(r, "play_type") not in (None, "kickoff", "extra_point")
         ).most_common(1)
         own_drive = own[0][0] if own else None
+        # And the kickoff's posteam is the side kicked *to*: an onside kick the
+        # kickers get back (KC at ATL, week 10) carries the summary columns, but
+        # under the team that never had the ball. A snap is asked first.
+        boundary = ("kickoff", "extra_point")
         lead = next((r for r in rs if s(r, "posteam") and s(r, "drive_start_yard_line")
+                     and s(r, "play_type") not in boundary
                      and (own_drive is None or s(r, "drive") == own_drive)), None)
+        lead = lead or next((r for r in rs if s(r, "posteam") and s(r, "drive_start_yard_line")
+                             and (own_drive is None or s(r, "drive") == own_drive)), None)
         lead = lead or next((r for r in rs if s(r, "posteam") and s(r, "drive_start_yard_line")), None)
         lead = lead or next((r for r in rs if s(r, "posteam")), None)
         if lead is None:

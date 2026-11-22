@@ -55,7 +55,9 @@ interface Frame {
   act?: { kick?: Actor; ret?: Actor; pass?: Actor; rec?: Actor; rush?: Actor; int?: Actor };
   /** A loose ball: who lost it, who came up with it. For the card only — see
    *  emit.py for why it is not an actor. */
-  fum?: { by: Actor; team: string | null; lost: boolean; rec?: Actor; rec_team?: string; forced?: string; muff?: boolean };
+  /** `untold`: more fumbles on the play than nflverse records (a last-play
+   *  lateral chain) — lost, and nobody named, because nobody named would be right. */
+  fum?: { by?: Actor; team: string | null; lost: boolean; rec?: Actor; rec_team?: string; forced?: string; muff?: boolean; untold?: boolean };
   /** Both legs of a pass: through the air, then after the catch. */
   air?: number;
   yac?: number;
@@ -2126,7 +2128,7 @@ export function mountReplay(): void {
       const gained = fum.rec_team ?? (fum.team === f.pos ? f.def : f.pos);
       return {
         title: fum.muff ? muffWord : 'Fumble lost', tone: 'turnover', ms: TURNOVER_MS, team: gained,
-        kind: fum.by.n,
+        kind: fum.by?.n ?? 'On a lateral',
         // A muff's title cannot say lost or kept the way "Fumble lost" does, so
         // its first words do: "CHI ball". Without them a muff Carolina lost
         // and one New York kept read the same.
@@ -2156,10 +2158,10 @@ export function mountReplay(): void {
     // there too. It outranks a first down made on the same play.
     if (fum) {
       const kept = fum.rec_team ?? fum.team ?? f.pos;
-      const own = fum.rec && fum.rec.n === fum.by.n;
+      const own = fum.rec && fum.rec.n === fum.by?.n;
       return {
         title: fum.muff ? muffWord : 'Fumble', tone: 'turnover', ms: SACK_MS, team: kept,
-        kind: fum.by.n,
+        kind: fum.by?.n ?? 'Fumble',
         meta: [fum.muff ? `${kept} keep it` : kept,
                own ? 'recovered his own' : fum.rec ? `recovered by ${fum.rec.n}` : 'kept',
                !kicked && fum.forced ? `forced by ${fum.forced}` : null]
