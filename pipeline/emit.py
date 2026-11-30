@@ -1317,9 +1317,17 @@ def emit_people(season: int, live: set[str], games: list[dict]) -> tuple[int, in
     # player's. They are on the 53-man roster and were not dressed for one
     # game. Treated as anything but active, five of them who had not yet
     # played lost their pages outright, Green Bay's starting guard among them.
+    #
+    # TRC, TRD and TRT are not documented by nflverse, and turn up on a handful
+    # of rows a season (Cooper Rush at Tampa Bay and Eugene Asante at San
+    # Francisco by week 12). Every one carries a practice-squad contract code
+    # — P01 to P07, the codes every DEV row has — so that is what they are
+    # shown as, rather than the bare code ("He is trt.").
     for r in roster:
         if s(r, "status") == "INA":
             r["status"] = "ACT"
+        elif s(r, "status") in ("TRC", "TRD", "TRT") and (s(r, "status_description_abbr") or "").startswith("P"):
+            r["status"] = "DEV"
     active = {p for p, r in by_id.items() if s(r, "status") == "ACT"}
     wanted = (active | played) & set(by_id)
 
